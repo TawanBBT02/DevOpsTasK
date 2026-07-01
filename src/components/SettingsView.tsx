@@ -198,6 +198,50 @@ export const SettingsView: React.FC = () => {
                 </div>
               </div>
 
+              {/* Color Profile Customizer (7 Colors) */}
+              <div className="border-t border-slate-50 dark:border-slate-850 pt-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200">Color Profile (7 Colors)</h3>
+                    <p className="text-[10px] text-slate-400 mt-0.5">Choose your primary brand identity and workspace accents.</p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 bg-slate-100 dark:bg-slate-950 p-1.5 rounded-lg border border-slate-200/50 dark:border-slate-800/80">
+                    {[
+                      { id: "blue" as const, name: "Blue", primaryHex: "#2563eb" },
+                      { id: "purple" as const, name: "Purple", primaryHex: "#7c3aed" },
+                      { id: "emerald" as const, name: "Emerald", primaryHex: "#059669" },
+                      { id: "rose" as const, name: "Rose", primaryHex: "#e11d48" },
+                      { id: "amber" as const, name: "Amber", primaryHex: "#d97706" },
+                      { id: "teal" as const, name: "Teal", primaryHex: "#0d9488" },
+                      { id: "indigo" as const, name: "Indigo", primaryHex: "#4f46e5" },
+                    ].map((cp) => {
+                      const isActive = (settings.colorProfile || "blue") === cp.id;
+                      return (
+                        <button
+                          key={cp.id}
+                          type="button"
+                          onClick={() => {
+                            updateSettings({ colorProfile: cp.id });
+                            showToast(`Color profile switched to ${cp.name}!`, "success");
+                          }}
+                          className={`
+                            relative flex items-center justify-center h-7 w-7 rounded-full transition-all cursor-pointer ring-offset-2 dark:ring-offset-slate-900
+                            ${isActive ? "ring-2 ring-blue-500 scale-110" : "hover:scale-105 opacity-80 hover:opacity-100"}
+                          `}
+                          style={{ backgroundColor: cp.primaryHex }}
+                          title={cp.name}
+                        >
+                          {isActive && (
+                            <Check className="h-3.5 w-3.5 text-white drop-shadow-xs" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
               {/* Layout Denseness Toggle (Comfortable vs Compact) */}
               <div className="flex items-center justify-between border-t border-slate-50 dark:border-slate-850 pt-4">
                 <div>

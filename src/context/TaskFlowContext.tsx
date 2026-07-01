@@ -81,39 +81,63 @@ export const TaskFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const [projects, setProjects] = useState<Project[]>(() => {
     const saved = localStorage.getItem("tf_projects");
-    if (saved) {
-      const parsed = JSON.parse(saved) as Project[];
-      // If "Full Stack Dev" project is missing, add it to the list
-      if (!parsed.some(p => p.id === "p3" || p.name === "Full Stack Dev")) {
-        parsed.push({
-          id: "p3",
-          name: "Full Stack Dev",
-          description: "Backend APIs, database integrations, and robust server architecture development.",
-          progress: 0
-        });
-        localStorage.setItem("tf_projects", JSON.stringify(parsed));
-      }
-      return parsed;
+    let currentProjectsList = saved ? (JSON.parse(saved) as Project[]) : [...INITIAL_PROJECTS];
+    
+    // Auto-delete any project named "test" or "Test" (case-insensitive) if requested
+    const hasTestProj = currentProjectsList.some(p => p.name.toLowerCase() === "test");
+    if (hasTestProj) {
+      currentProjectsList = currentProjectsList.filter(p => p.name.toLowerCase() !== "test");
+      localStorage.setItem("tf_projects", JSON.stringify(currentProjectsList));
     }
-    return INITIAL_PROJECTS;
+
+    // If "Full Stack Dev" project is missing, add it to the list
+    if (!currentProjectsList.some(p => p.id === "p3" || p.name === "Full Stack Dev")) {
+      currentProjectsList.push({
+        id: "p3",
+        name: "Full Stack Dev",
+        description: "Backend APIs, database integrations, and robust server architecture development.",
+        progress: 0
+      });
+      localStorage.setItem("tf_projects", JSON.stringify(currentProjectsList));
+    }
+    return currentProjectsList;
   });
 
   const [tasks, setTasks] = useState<Task[]>(() => {
     const saved = localStorage.getItem("tf_tasks");
-    return saved ? JSON.parse(saved) : INITIAL_TASKS;
+    let currentTasksList = saved ? (JSON.parse(saved) as Task[]) : [...INITIAL_TASKS];
+    
+    // Auto-remove tasks associated with deleted "test" projects (or projects that no longer exist)
+    const savedProjects = localStorage.getItem("tf_projects");
+    if (savedProjects) {
+      const parsedProjects = JSON.parse(savedProjects) as Project[];
+      const validProjectIds = new Set(parsedProjects.map(p => p.id));
+      const hasOrphanedTasks = currentTasksList.some(t => !validProjectIds.has(t.projectId));
+      if (hasOrphanedTasks) {
+        currentTasksList = currentTasksList.filter(t => validProjectIds.has(t.projectId));
+        localStorage.setItem("tf_tasks", JSON.stringify(currentTasksList));
+      }
+    }
+    return currentTasksList;
   });
 
   const [settings, setSettings] = useState<SettingsState>(() => {
     const saved = localStorage.getItem("tf_settings");
-    return saved
-      ? JSON.parse(saved)
-      : {
-          theme: "light",
-          layout: "comfortable",
-          emailNotifications: true,
-          pushNotifications: false,
-          weeklyDigest: true,
-        };
+    if (saved) {
+      const parsed = JSON.parse(saved) as SettingsState;
+      if (!parsed.colorProfile) {
+        parsed.colorProfile = "blue";
+      }
+      return parsed;
+    }
+    return {
+      theme: "light",
+      layout: "comfortable",
+      colorProfile: "blue",
+      emailNotifications: true,
+      pushNotifications: false,
+      weeklyDigest: true,
+    };
   });
 
   // Navigation and Filter state
@@ -179,6 +203,90 @@ export const TaskFlowProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       root.classList.remove("dark");
     }
   }, [settings.theme]);
+
+  // Sync color profile to document style variables dynamically
+  useEffect(() => {
+    const root = window.document.documentElement;
+    const profile = settings.colorProfile || "blue";
+
+    const colorsMap: Record<string, Record<number | string, string>> = {
+      blue: {
+        50: "#eff6ff",
+        100: "#dbeafe",
+        500: "#3b82f6",
+        600: "#2563eb",
+        700: "#1d4ed8",
+        800: "#1e40af",
+        900: "#1e3a8a",
+        950: "#172554",
+      },
+      purple: {
+        50: "#f5f3ff",
+        100: "#ede9fe",
+        500: "#8b5cf6",
+        600: "#7c3aed",
+        700: "#6d28d9",
+        800: "#5b21b6",
+        900: "#4c1d95",
+        950: "#2e1065",
+      },
+      emerald: {
+        50: "#f0fdf4",
+        100: "#dcfce7",
+        500: "#10b981",
+        600: "#059669",
+        700: "#047857",
+        800: "#065f46",
+        900: "#064e3b",
+        950: "#022c22",
+      },
+      rose: {
+        50: "#fff1f2",
+        100: "#ffe4e6",
+        500: "#f43f5e",
+        600: "#e11d48",
+        700: "#be123c",
+        800: "#9f113f",
+        900: "#881337",
+        950: "#4c0519",
+      },
+      amber: {
+        50: "#fffbeb",
+        100: "#fef3c7",
+        500: "#f59e0b",
+        600: "#d97706",
+        700: "#b45309",
+        800: "#92400e",
+        900: "#78350f",
+        950: "#451a03",
+      },
+      teal: {
+        50: "#f0fdfa",
+        100: "#ccfbf1",
+        500: "#14b8a6",
+        600: "#0d9488",
+        700: "#0f766e",
+        800: "#115e59",
+        900: "#134e4a",
+        950: "#042f2e",
+      },
+      indigo: {
+        50: "#e0e7ff",
+        100: "#c7d2fe",
+        500: "#6366f1",
+        600: "#4f46e5",
+        700: "#4338ca",
+        800: "#3730a3",
+        900: "#312e81",
+        950: "#1e1b4b",
+      },
+    };
+
+    const palette = colorsMap[profile] || colorsMap.blue;
+    Object.entries(palette).forEach(([shade, hex]) => {
+      root.style.setProperty(`--color-blue-${shade}`, hex);
+    });
+  }, [settings.colorProfile]);
 
   // Toast utilities
   const showToast = (message: string, type: "success" | "error" | "info" = "success") => {

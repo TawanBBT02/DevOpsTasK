@@ -36,9 +36,12 @@ export interface Task {
   comments: Comment[];
 }
 
+export type ColorProfile = "blue" | "purple" | "emerald" | "rose" | "amber" | "teal" | "indigo";
+
 export interface SettingsState {
   theme: 'light' | 'dark';
   layout: 'comfortable' | 'compact';
+  colorProfile?: ColorProfile;
   emailNotifications: boolean;
   pushNotifications: boolean;
   weeklyDigest: boolean;

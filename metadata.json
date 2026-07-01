@@ -1,0 +1,6 @@
+{
+  "name": "TaskFlow",
+  "description": "A modern team task management web application featuring Kanban boards, list views, search, filtering, and project progress tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
